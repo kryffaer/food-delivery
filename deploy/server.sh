@@ -9,7 +9,7 @@ if [ ! -s .env ]; then
 fi
 
 compose() {
-    docker compose -p kiseleva-food-delivery -f docker-compose.yml -f compose.server.yml "$@"
+    docker compose --parallel 1 -p kiseleva-food-delivery -f docker-compose.yml -f compose.server.yml "$@"
 }
 
 compose config --quiet
