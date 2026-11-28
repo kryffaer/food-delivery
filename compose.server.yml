@@ -1,15 +1,27 @@
+x-logging: &rotating-logs
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "2"
+
 x-private-app: &private-app
   build: !reset null
   image: ${FOOD_DELIVERY_IMAGE:?Set FOOD_DELIVERY_IMAGE}
   pull_policy: never
   ports: !reset []
   restart: unless-stopped
+  logging: *rotating-logs
   environment:
+    JAVA_TOOL_OPTIONS: "-Xms32m -Xmx192m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -Xss512k"
+    SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "4"
+    SPRING_JPA_SHOW_SQL: "false"
     SPRING_DATASOURCE_PASSWORD: ${FOOD_DELIVERY_DB_PASSWORD:?Set FOOD_DELIVERY_DB_PASSWORD}
 
 x-private-db: &private-db
+  command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=30"]
   ports: !reset []
   restart: unless-stopped
+  logging: *rotating-logs
   environment:
     POSTGRES_PASSWORD: ${FOOD_DELIVERY_DB_PASSWORD:?Set FOOD_DELIVERY_DB_PASSWORD}
 
@@ -21,9 +33,14 @@ services:
   redis:
     ports: !reset []
     restart: unless-stopped
+    logging: *rotating-logs
   kafka:
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms96m -Xmx256m"
+      KAFKA_OPTS: "-XX:ActiveProcessorCount=2"
     ports: !reset []
     restart: unless-stopped
+    logging: *rotating-logs
   identity-service: *private-app
   restaurant-service: *private-app
   order-service: *private-app
@@ -31,6 +48,7 @@ services:
   gateway:
     image: nginx:alpine
     restart: unless-stopped
+    logging: *rotating-logs
     volumes:
       - ./deploy/gateway.conf:/etc/nginx/conf.d/default.conf:ro
     networks:
