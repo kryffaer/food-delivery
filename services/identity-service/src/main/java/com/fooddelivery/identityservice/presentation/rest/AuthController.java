@@ -2,59 +2,53 @@ package com.fooddelivery.identityservice.presentation.rest;
 
 import com.fooddelivery.identityservice.application.usecase.LoginCustomerUseCase;
 import com.fooddelivery.identityservice.application.usecase.RegisterCustomerUseCase;
-import com.fooddelivery.identityservice.domain.model.Customer;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
+    private final RegisterCustomerUseCase register;
+    private final LoginCustomerUseCase login;
 
-    private final RegisterCustomerUseCase registerCustomerUseCase;
-    private final LoginCustomerUseCase loginCustomerUseCase; // Добавили новое поле
-
-    // Обновили конструктор, чтобы он принимал оба UseCase
-    public AuthController(RegisterCustomerUseCase registerCustomerUseCase,
-                          LoginCustomerUseCase loginCustomerUseCase) {
-        this.registerCustomerUseCase = registerCustomerUseCase;
-        this.loginCustomerUseCase = loginCustomerUseCase;
+    public AuthController(RegisterCustomerUseCase register, LoginCustomerUseCase login) {
+        this.register = register;
+        this.login = login;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody Map<String, String> request) {
+    public Map<String, String> register(@Valid @RequestBody Registration request) {
         try {
-            String email = request.get("email");
-            String phone = request.get("phone");
-            String password = request.get("password");
-            String fullName = request.get("fullName");
-
-            Customer customer = registerCustomerUseCase.execute(email, phone, password, fullName);
-
-            // Возвращаем успешный ответ (без пароля)
-            return ResponseEntity.ok(Map.of(
-                    "id", customer.getId().toString(),
-                    "email", customer.getEmail(),
-                    "message", "Клиент успешно зарегистрирован"
-            ));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            var customer = register.execute(request.email(), request.phone(), request.password(), request.fullName());
+            return Map.of("id", customer.getId().toString(), "email", customer.getEmail());
+        } catch (RegisterCustomerUseCase.EmailAlreadyRegistered | DataIntegrityViolationException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
         }
     }
 
-    // НОВЫЙ МЕТОД ДЛЯ ЛОГИНА
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Map<String, String> request) {
+    public Map<String, String> login(@Valid @RequestBody Credentials request) {
         try {
-            String email = request.get("email");
-            String password = request.get("password");
-
-            String token = loginCustomerUseCase.execute(email, password);
-
-            return ResponseEntity.ok(Map.of("token", token));
-        } catch (Exception e) {
-            return ResponseEntity.status(401).body(Map.of("error", e.getMessage()));
+            return Map.of("token", login.execute(request.email(), request.password()));
+        } catch (LoginCustomerUseCase.InvalidCredentials e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
     }
+
+    public record Registration(@NotBlank @Email @Size(max = 255) String email,
+                               @NotBlank @Size(max = 50) String phone,
+                               @NotBlank @Size(max = 72) String password,
+                               @NotBlank @Size(max = 255) String fullName) {}
+
+    public record Credentials(@NotBlank @Email @Size(max = 255) String email,
+                              @NotBlank @Size(max = 72) String password) {}
 }

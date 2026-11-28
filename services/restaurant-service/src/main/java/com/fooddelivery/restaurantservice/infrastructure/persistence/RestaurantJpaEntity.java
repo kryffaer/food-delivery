@@ -12,6 +12,7 @@ import java.util.UUID;
 public class RestaurantJpaEntity {
     @Id
     private UUID id;
+    private UUID ownerId;
     private String name;
     private String address;
     private String status;
@@ -20,13 +21,14 @@ public class RestaurantJpaEntity {
 
     public RestaurantJpaEntity(Restaurant domain) {
         this.id = domain.getId();
+        this.ownerId = domain.getOwnerId();
         this.name = domain.getName();
         this.address = domain.getAddress();
         this.status = domain.getStatus();
     }
 
     public Restaurant toDomain() {
-        return new Restaurant(id, name, address, status);
+        return new Restaurant(id, ownerId, name, address, status);
     }
 
     // Геттеры

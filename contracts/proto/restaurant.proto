@@ -8,6 +8,7 @@ package restaurant;
 
 service RestaurantService {
   rpc GetRestaurantStatus (RestaurantRequest) returns (RestaurantResponse);
+  rpc QuoteMenu (QuoteRequest) returns (QuoteResponse);
 }
 
 message RestaurantRequest {
@@ -17,4 +18,15 @@ message RestaurantRequest {
 message RestaurantResponse {
   bool exists = 1;
   string status = 2; // OPEN, CLOSED, NOT_FOUND
+}
+message QuoteLine {
+  string item_id = 1;
+  int32 quantity = 2;
+}
+message QuoteRequest {
+  string restaurant_id = 1;
+  repeated QuoteLine lines = 2;
+}
+message QuoteResponse {
+  string total_amount = 1;
 }

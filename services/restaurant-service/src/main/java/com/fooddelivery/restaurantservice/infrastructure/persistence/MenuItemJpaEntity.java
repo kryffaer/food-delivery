@@ -14,6 +14,7 @@ public class MenuItemJpaEntity {
     @Id
     private UUID id;
     private UUID restaurantId;
+    private UUID categoryId;
     private String name;
     private BigDecimal price;
     private boolean isAvailable;
@@ -23,13 +24,14 @@ public class MenuItemJpaEntity {
     public MenuItemJpaEntity(MenuItem domain) {
         this.id = domain.getId();
         this.restaurantId = domain.getRestaurantId();
+        this.categoryId = domain.getCategoryId();
         this.name = domain.getName();
         this.price = domain.getPrice();
         this.isAvailable = domain.isAvailable();
     }
 
     public MenuItem toDomain() {
-        return new MenuItem(id, restaurantId, name, price, isAvailable);
+        return new MenuItem(id, restaurantId, name, price, isAvailable, categoryId);
     }
 
     // Геттеры

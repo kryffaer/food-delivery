@@ -1,54 +1,26 @@
 package com.fooddelivery.orderservice.application.usecase;
 
-import com.fooddelivery.grpc.restaurant.RestaurantResponse;
+import com.fooddelivery.orderservice.application.port.OrderCheckout;
+import com.fooddelivery.orderservice.application.port.RestaurantQuotes;
 import com.fooddelivery.orderservice.domain.model.Order;
-import com.fooddelivery.orderservice.domain.model.OutboxEvent;
-import com.fooddelivery.orderservice.domain.repository.OrderRepository;
-import com.fooddelivery.orderservice.infrastructure.grpc.RestaurantGrpcClient;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
+import com.fooddelivery.orderservice.domain.model.OrderLine;
+import java.util.List;
 import java.util.UUID;
 
 public class CreateOrderUseCase {
-    private final OrderRepository repository;
-    private final ObjectMapper objectMapper;
-    private final RestaurantGrpcClient restaurantGrpcClient;
+    private final OrderCheckout checkout;
+    private final RestaurantQuotes restaurants;
 
-    public CreateOrderUseCase(OrderRepository repository, ObjectMapper objectMapper, RestaurantGrpcClient restaurantGrpcClient) {
-        this.repository = repository;
-        this.objectMapper = objectMapper;
-        this.restaurantGrpcClient = restaurantGrpcClient;
+    public CreateOrderUseCase(OrderCheckout checkout, RestaurantQuotes restaurants) {
+        this.checkout = checkout;
+        this.restaurants = restaurants;
     }
 
-    @Transactional
-    public Order execute(UUID customerId, UUID restaurantId, BigDecimal totalAmount) throws Exception {
-        Order order = new Order(customerId, restaurantId, totalAmount);
-
-        // ШАГ 1: gRPC-вызов ресторана
-        try {
-            RestaurantResponse restaurant = restaurantGrpcClient.checkRestaurant(restaurantId.toString());
-            if (!restaurant.getExists() || !restaurant.getStatus().equals("OPEN")) {
-                order.cancel();
-                repository.save(order);
-                throw new RuntimeException("Ресторан не найден или закрыт. Заказ отменен.");
-            }
-        } catch (Exception e) {
-            order.cancel();
-            repository.save(order);
-            throw new RuntimeException("Ошибка связи с рестораном. Заказ отменен. " + e.getMessage());
-        }
-
-        // ШАГ 2: Сымитируем успешную оплату
-        order.markPaid();
-        Order savedOrder = repository.save(order);
-
-        // ШАГ 3: Записываем в Outbox
-        String payload = objectMapper.writeValueAsString(savedOrder);
-        OutboxEvent outboxEvent = new OutboxEvent("Order", savedOrder.getId(), "OrderPaid", payload);
-        repository.saveOutboxEvent(outboxEvent);
-
-        return savedOrder;
+    public Order execute(UUID customerId, UUID restaurantId, List<OrderLine> lines) {
+        Order.validateLines(lines);
+        var amount = restaurants.quote(restaurantId, lines);
+        Order order = new Order(customerId, restaurantId, amount, lines);
+        return checkout.saveWithPaymentRequest(order);
     }
 }

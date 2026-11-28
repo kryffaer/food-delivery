@@ -1,4 +1,4 @@
-package com.fooddelivery.orderservice.domain.model;
+package com.fooddelivery.orderservice.infrastructure.persistence;
 
 import java.time.LocalDateTime;
 import java.util.UUID;

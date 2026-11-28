@@ -11,7 +11,7 @@ public class KafkaEventPublisher {
         this.kafkaTemplate = kafkaTemplate;
     }
 
-    public void publish(String topic, String key, String message) {
-        kafkaTemplate.send(topic, key, message);
+    public void publish(String topic, String key, String message) throws Exception {
+        kafkaTemplate.send(topic, key, message).get(10, java.util.concurrent.TimeUnit.SECONDS);
     }
 }

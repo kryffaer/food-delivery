@@ -18,6 +18,9 @@ class RegisterCustomerUseCaseTest {
     @Mock
     private CustomerRepository customerRepository;
 
+    @Mock
+    private com.fooddelivery.identityservice.application.port.Passwords passwords;
+
     @InjectMocks
     private RegisterCustomerUseCase useCase;
 
@@ -29,11 +32,13 @@ class RegisterCustomerUseCaseTest {
         when(customerRepository.save(any(Customer.class))).thenAnswer(i -> i.getArgument(0));
 
         // Действие
+        when(passwords.encode("pass")).thenReturn("encoded");
         Customer result = useCase.execute(email, "+7999", "pass", "Name");
 
         // Проверка
         assertNotNull(result);
         assertEquals(email, result.getEmail());
+        assertEquals("encoded", result.getPasswordHash());
         verify(customerRepository, times(1)).save(any(Customer.class));
     }
 

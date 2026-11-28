@@ -5,5 +5,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface SpringDataOutboxRepository extends JpaRepository<OutboxJpaEntity, UUID> {
-    List<OutboxJpaEntity> findByStatus(String status);
+    List<OutboxJpaEntity> findTop20ByStatusAndEventTypeOrderByCreatedAtAsc(String status, String eventType);
 }

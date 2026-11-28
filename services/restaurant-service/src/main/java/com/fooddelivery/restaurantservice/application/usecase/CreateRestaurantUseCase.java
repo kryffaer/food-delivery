@@ -10,8 +10,8 @@ public class CreateRestaurantUseCase {
         this.repository = repository;
     }
 
-    public Restaurant execute(String name, String address) {
-        Restaurant restaurant = new Restaurant(name, address);
+    public Restaurant execute(java.util.UUID ownerId, String name, String address) {
+        Restaurant restaurant = new Restaurant(ownerId, name, address);
         return repository.save(restaurant);
     }
 }

@@ -13,6 +13,7 @@ import java.util.UUID;
 public class CustomerJpaEntity {
     @Id
     private UUID id;
+    @jakarta.persistence.Column(nullable = false, unique = true)
     private String email;
     private String phone;
     private String passwordHash;

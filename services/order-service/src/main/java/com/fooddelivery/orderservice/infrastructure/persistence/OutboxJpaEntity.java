@@ -1,6 +1,5 @@
 package com.fooddelivery.orderservice.infrastructure.persistence;
 
-import com.fooddelivery.orderservice.domain.model.OutboxEvent;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -16,6 +15,7 @@ public class OutboxJpaEntity {
     private String aggregateType;
     private UUID aggregateId;
     private String eventType;
+    @jakarta.persistence.Column(columnDefinition = "text")
     private String payload;
     private String status;
     private LocalDateTime createdAt;
